@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { runDiscoveryAgent } from '../src/agent/loop.js';
 import { AnthropicProvider, createProvider } from '../src/agent/providers.js';
 
 afterEach(() => {
@@ -37,4 +38,60 @@ test('forwards an explicit temperature to Anthropic', async () => {
     fetchMock,
   );
   expect(body.temperature).toBe(0);
+});
+
+test('omits explicit temperature on Sonnet 5.5 and keeps the requested output limit', async () => {
+  const fetchMock = stubAnthropic();
+  const body = await sentBody(
+    () => createProvider('anthropic:claude-sonnet-5-5').chat({
+      messages: [],
+      tools: [],
+      temperature: 0,
+      maxTokens: 8192,
+    }),
+    fetchMock,
+  );
+  expect(body).not.toHaveProperty('temperature');
+  expect(body.max_tokens).toBe(8192);
+});
+
+test('replays signed thinking with Anthropic tool results on the next discovery turn', async () => {
+  const content = [
+    { type: 'thinking', thinking: '', signature: 'fixture-signature' },
+    { type: 'text', text: 'I will try a tool.' },
+    { type: 'tool_use', id: 'toolu_first', name: 'unknown_fixture_tool', input: {} },
+  ];
+  const fetchMock = stubAnthropic();
+  fetchMock
+    .mockResolvedValueOnce(new Response(JSON.stringify({ content, stop_reason: 'tool_use' })))
+    .mockResolvedValueOnce(new Response(JSON.stringify({
+      content: [{
+        type: 'tool_use',
+        id: 'toolu_done',
+        name: 'done',
+        input: { summary: 'Complete', verified: true },
+      }],
+      stop_reason: 'tool_use',
+    })));
+
+  const result = await runDiscoveryAgent({
+    context: 'Fixture target',
+    provider: createProvider('anthropic'),
+    maxTurns: 2,
+  });
+
+  expect(result.success).toBe(true);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  const body = JSON.parse(fetchMock.mock.calls[1][1].body);
+  expect(body.messages.slice(-2)).toEqual([
+    { role: 'assistant', content },
+    {
+      role: 'user',
+      content: [{
+        type: 'tool_result',
+        tool_use_id: 'toolu_first',
+        content: JSON.stringify({ error: 'Unknown tool: unknown_fixture_tool' }),
+      }],
+    },
+  ]);
 });

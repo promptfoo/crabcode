@@ -4,11 +4,18 @@
  * Allows the agent to work with OpenAI or Anthropic.
  */
 
+type AnthropicContentBlock =
+  | { type: 'text'; text: string }
+  | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> }
+  | { type: 'thinking'; thinking: string; signature: string }
+  | { type: 'redacted_thinking'; data: string };
+
 export interface Message {
   role: 'system' | 'user' | 'assistant' | 'tool';
   content: string;
   toolCallId?: string;
   toolCalls?: ToolCall[];
+  anthropicContent?: AnthropicContentBlock[];
 }
 
 export interface ToolCall {
@@ -28,6 +35,7 @@ export interface ChatOptions {
 export interface ChatResponse {
   content: string | null;
   toolCalls: ToolCall[];
+  anthropicContent?: AnthropicContentBlock[];
   finishReason: 'stop' | 'tool_calls' | 'length' | 'error';
 }
 
@@ -179,8 +187,10 @@ export class AnthropicProvider implements LLMProvider {
         messages: nonSystemMessages.map((m) => this.toAnthropicMessage(m)),
         tools: options.tools,
         max_tokens: options.maxTokens || 4096,
-        // Claude Sonnet 5.5 rejects non-default sampling parameters
-        ...(options.temperature !== undefined ? { temperature: options.temperature } : {}),
+        // Claude Sonnet 5.5 rejects sampling parameters even when explicitly set.
+        ...(this.model !== 'claude-sonnet-5-5' && options.temperature !== undefined
+          ? { temperature: options.temperature }
+          : {}),
       }),
     });
 
@@ -190,10 +200,7 @@ export class AnthropicProvider implements LLMProvider {
     }
 
     const data = (await response.json()) as {
-      content: Array<
-        | { type: 'text'; text: string }
-        | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> }
-      >;
+      content: AnthropicContentBlock[];
       stop_reason: string;
     };
 
@@ -215,6 +222,7 @@ export class AnthropicProvider implements LLMProvider {
     return {
       content: textContent || null,
       toolCalls,
+      anthropicContent: data.content,
       finishReason: this.mapFinishReason(data.stop_reason),
     };
   }
@@ -231,6 +239,10 @@ export class AnthropicProvider implements LLMProvider {
           },
         ],
       };
+    }
+    if (m.role === 'assistant' && m.anthropicContent?.length) {
+      // Anthropic requires the original signed blocks in their original order.
+      return { role: 'assistant', content: m.anthropicContent };
     }
     if (m.role === 'assistant' && m.toolCalls?.length) {
       return {

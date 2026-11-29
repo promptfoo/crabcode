@@ -110,7 +110,11 @@ Steps:
         console.log('Agent:', response.content);
       }
       state.logs.push(`Turn ${turn}: ${response.content.slice(0, 100)}...`);
-      messages.push({ role: 'assistant', content: response.content });
+      messages.push({
+        role: 'assistant',
+        content: response.content,
+        anthropicContent: response.anthropicContent,
+      });
 
       if (response.finishReason === 'stop') {
         messages.push({
@@ -152,6 +156,7 @@ Steps:
       role: 'assistant',
       content: response.content || '',
       toolCalls: response.toolCalls,
+      anthropicContent: response.anthropicContent,
     });
 
     // 5. Add tool results — include error in content so LLM can reason about failures
