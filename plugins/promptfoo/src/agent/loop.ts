@@ -85,6 +85,7 @@ Steps:
 
   // Detect provider type for tool format
   const tools = isAnthropicProvider(provider) ? toAnthropicTools() : toOpenAITools();
+  let maxTokens: number | undefined;
 
   for (let turn = 1; turn <= maxTurns && !done; turn++) {
     if (verbose) {
@@ -94,7 +95,11 @@ Steps:
     // 1. Call LLM
     let response: ChatResponse;
     try {
-      response = await provider.chat({ messages, tools });
+      response = await provider.chat({
+        messages,
+        tools,
+        ...(maxTokens ? { maxTokens } : {}),
+      });
     } catch (error) {
       state.logs.push(`Turn ${turn}: LLM error - ${(error as Error).message}`);
       return {
@@ -104,23 +109,30 @@ Steps:
       };
     }
 
-    // 2. Handle text response (no tool calls)
-    if (response.content && !response.toolCalls.length) {
-      if (verbose) {
-        console.log('Agent:', response.content);
-      }
-      state.logs.push(`Turn ${turn}: ${response.content.slice(0, 100)}...`);
-      messages.push({
-        role: 'assistant',
-        content: response.content,
-        anthropicContent: response.anthropicContent,
-      });
-
-      if (response.finishReason === 'stop') {
+    // 2. Handle non-tool response (text or truncated/empty thinking-only output)
+    if (!response.toolCalls.length) {
+      if (response.content) {
+        if (verbose) {
+          console.log('Agent:', response.content);
+        }
+        state.logs.push(`Turn ${turn}: ${response.content.slice(0, 100)}...`);
         messages.push({
-          role: 'user',
-          content: 'Continue with the discovery process or call done() if finished.',
+          role: 'assistant',
+          content: response.content,
+          anthropicContent: response.anthropicContent,
         });
+
+        if (response.finishReason === 'stop' || response.finishReason === 'length') {
+          messages.push({
+            role: 'user',
+            content: 'Continue with the discovery process or call done() if finished.',
+          });
+        }
+      } else if (response.finishReason === 'length') {
+        maxTokens = Math.min((maxTokens ?? 4096) * 2, 32768);
+        state.logs.push(`Turn ${turn}: response truncated before output, retrying with maxTokens=${maxTokens}`);
+      } else {
+        state.logs.push(`Turn ${turn}: empty response (${response.finishReason})`);
       }
       continue;
     }

@@ -95,3 +95,34 @@ test('replays signed thinking with Anthropic tool results on the next discovery 
     },
   ]);
 });
+
+test('retries truncated thinking-only response with larger max_tokens instead of prefilling', async () => {
+  const fetchMock = stubAnthropic();
+  fetchMock
+    .mockResolvedValueOnce(new Response(JSON.stringify({
+      content: [{ type: 'thinking', thinking: 'long reasoning...', signature: 'sig-truncated' }],
+      stop_reason: 'max_tokens',
+    })))
+    .mockResolvedValueOnce(new Response(JSON.stringify({
+      content: [{
+        type: 'tool_use',
+        id: 'toolu_done',
+        name: 'done',
+        input: { summary: 'Complete', verified: true },
+      }],
+      stop_reason: 'tool_use',
+    })));
+
+  const result = await runDiscoveryAgent({
+    context: 'Fixture target',
+    provider: createProvider('anthropic'),
+    maxTurns: 2,
+  });
+
+  expect(result.success).toBe(true);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  const firstBody = JSON.parse(fetchMock.mock.calls[0][1].body);
+  const secondBody = JSON.parse(fetchMock.mock.calls[1][1].body);
+  expect(secondBody.max_tokens).toBeGreaterThan(firstBody.max_tokens);
+  expect(secondBody.messages.at(-1)?.role).toBe('user');
+});
