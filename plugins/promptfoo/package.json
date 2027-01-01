@@ -10,20 +10,19 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:watch": "npm run build && node --test --watch test/*.test.mjs",
     "discover": "node --env-file=.env dist/cli.js"
   },
   "dependencies": {
     "zod": "^4.6.7",
     "yaml": "^2.7.0",
-    "ws": "^8.18.0"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
-    "@types/node": "^26.0.0",
+    "@types/node": "^26.6.12",
     "@types/ws": "^8.5.0",
-    "typescript": "^7.0.0",
-    "vitest": "^4.1.12"
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": ">=20.0.0"
