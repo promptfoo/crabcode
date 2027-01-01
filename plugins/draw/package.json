@@ -20,8 +20,8 @@
     "socket.io": "^4.8.0"
   },
   "devDependencies": {
-    "@types/node": "^26.0.0",
-    "typescript": "^7.0.0"
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
