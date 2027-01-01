@@ -1,7 +1,12 @@
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { DrawSession, ExcalidrawElement } from '../types.js';
+
+export function createSessionSuffix(): string {
+  return randomBytes(5).toString('base64url').slice(0, 6);
+}
 
 function drawDir(_projectRoot: string): string {
   const configDir = process.env.CRAB_CONFIG_DIR || path.join(os.homedir(), '.crabcode');
