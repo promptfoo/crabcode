@@ -1,8 +1,7 @@
 import { execSync } from 'node:child_process';
 import open from 'open';
-import { nanoid } from 'nanoid';
 import type { StartOptions, ExcalidrawElement } from '../types.js';
-import { createSession, saveDrawing, updateSessionMeta } from '../storage/sessions.js';
+import { createSessionSuffix, createSession, saveDrawing, updateSessionMeta } from '../storage/sessions.js';
 import { startAutosave, stopAutosave } from '../storage/autosave.js';
 import { createHttpServer, findAvailablePort } from '../server/http.js';
 import { createRoomServer } from '../server/room.js';
@@ -26,7 +25,7 @@ function slugify(text: string): string {
 
 export async function startSession(projectRoot: string, opts: StartOptions): Promise<void> {
   const creator = getGitUser();
-  const suffix = nanoid(6);
+  const suffix = createSessionSuffix();
   const slug = opts.title ? slugify(opts.title) : 'draw';
   const sessionId = `${slug}-${suffix}`;
 
