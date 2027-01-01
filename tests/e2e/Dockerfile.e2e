@@ -1,6 +1,6 @@
 # End-to-end test environment for crabcode
 # Simulates promptfoo-cloud setup from scratch
-FROM ubuntu:22.04
+FROM ubuntu:26.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
