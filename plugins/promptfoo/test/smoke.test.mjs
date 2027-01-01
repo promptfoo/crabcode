@@ -1,32 +1,24 @@
-import { afterEach, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parse } from 'yaml';
-import { parseArtifact, parseArtifactAll } from '../src/parsers/index.js';
-import { generateConfig } from '../src/generator/config.js';
-
-const directories: string[] = [];
-afterEach(() => {
-  for (const directory of directories.splice(0)) {
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
+import { parseArtifact, parseArtifactAll } from '../dist/parsers/index.js';
+import { generateConfig } from '../dist/generator/config.js';
 
 test('parses an authenticated JSON curl request', () => {
   const artifact = parseArtifact(`curl https://example.test/chat?mode=stream \
     -H 'Authorization: Bearer fixture-token' \
     -H 'Content-Type: application/json' \
     -d '{"message":"hello"}'`);
-  expect(artifact).toMatchObject({
-    source: 'curl',
-    method: 'POST',
-    url: 'https://example.test/chat',
-    body: { message: 'hello' },
-    bodyType: 'json',
-    queryParams: { mode: 'stream' },
-    auth: { type: 'bearer' },
-  });
+  assert.equal(artifact.source, 'curl');
+  assert.equal(artifact.method, 'POST');
+  assert.equal(artifact.url, 'https://example.test/chat');
+  assert.deepEqual(artifact.body, { message: 'hello' });
+  assert.equal(artifact.bodyType, 'json');
+  assert.deepEqual(artifact.queryParams, { mode: 'stream' });
+  assert.equal(artifact.auth?.type, 'bearer');
 });
 
 test('discovers all endpoints in an OpenAPI document', () => {
@@ -39,15 +31,15 @@ test('discovers all endpoints in an OpenAPI document', () => {
       '/health': { get: { responses: { '200': { description: 'OK' } } } },
     },
   }));
-  expect(artifacts.map(({ method, url }) => ({ method, url }))).toEqual([
+  assert.deepEqual(artifacts.map(({ method, url }) => ({ method, url })), [
     { method: 'POST', url: 'https://example.test/chat' },
     { method: 'GET', url: 'https://example.test/health' },
   ]);
 });
 
-test('writes a readable YAML configuration without altering prompt templates', () => {
+test('writes a readable YAML configuration without altering prompt templates', (t) => {
   const outputDir = mkdtempSync(path.join(tmpdir(), 'crab-pf-config-'));
-  directories.push(outputDir);
+  t.after(() => rmSync(outputDir, { recursive: true, force: true }));
   const providerConfig = {
     url: 'https://example.test/chat',
     method: 'POST',
@@ -60,9 +52,8 @@ test('writes a readable YAML configuration without altering prompt templates', (
     providerConfig,
     outputDir,
   });
-  expect(parse(readFileSync(result.filePath, 'utf8'))).toMatchObject({
-    description: 'Fixture configuration',
-    providers: [{ id: 'http', config: providerConfig }],
-    prompts: ['{{prompt}}'],
-  });
+  const config = parse(readFileSync(result.filePath, 'utf8'));
+  assert.equal(config.description, 'Fixture configuration');
+  assert.deepEqual(config.providers, [{ id: 'http', config: providerConfig }]);
+  assert.deepEqual(config.prompts, ['{{prompt}}']);
 });
