@@ -17,7 +17,7 @@
   "dependencies": {
     "zod": "^4.6.7",
     "yaml": "^2.7.0",
-    "ws": "^8.18.0"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
