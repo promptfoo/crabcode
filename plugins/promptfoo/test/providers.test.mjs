@@ -65,6 +65,7 @@ test('OpenAI: replays encrypted reasoning verbatim with tool results', async (t)
   assert.equal(requests[0].body.model, 'gpt-6.2-sol');
   assert.equal(requests[0].body.store, false);
   assert.deepEqual(requests[0].body.reasoning, { effort: 'low' });
+  assert.deepEqual(requests[0].body.include, ['reasoning.encrypted_content']);
   assert.equal(requests[0].body.tools[0].name, 'probe');
   assert.deepEqual(requests[1].body.input.slice(1), [
     ...output,
@@ -72,9 +73,10 @@ test('OpenAI: replays encrypted reasoning verbatim with tool results', async (t)
   ]);
 });
 
-test('OpenAI: omits reasoning effort for non-reasoning models', async (t) => {
+test('OpenAI: omits reasoning options for non-reasoning models', async (t) => {
   const { requests } = await runAgent(t, 'openai:gpt-4.1', [openaiDone], { reasoningEffort: 'low' });
   assert.ok(!('reasoning' in requests[0].body));
+  assert.ok(!('include' in requests[0].body));
 });
 
 for (const [provider, history, truncated, done] of [

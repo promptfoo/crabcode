@@ -96,6 +96,7 @@ export class OpenAIProvider implements LLMProvider {
       tools: toOpenAITools(),
       max_output_tokens: MAX_OUTPUT_TOKENS,
       store: false,
+      ...(isReasoning ? { include: ['reasoning.encrypted_content'] } : {}),
       ...(isReasoning && this.reasoningEffort ? { reasoning: { effort: this.reasoningEffort } } : {}),
     });
 
