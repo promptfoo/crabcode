@@ -10,7 +10,7 @@ import * as path from 'node:path';
 import * as os from 'node:os';
 import * as readline from 'node:readline/promises';
 import { runDiscoveryAgent } from './agent/loop.js';
-import { createProvider } from './agent/providers.js';
+import { createProvider, DEFAULT_PROVIDER } from './agent/providers.js';
 import {
   getSlackToken,
   getBotUserId,
@@ -108,13 +108,13 @@ async function runSetup(): Promise<void> {
   }
 
   // 4. Provider preference
-  const provider = await rl.question('LLM provider (default: openai:gpt-5): ');
-  const reasoning = await rl.question('Reasoning effort for GPT-5 (low/medium/high, default: low): ');
+  const provider = await rl.question(`LLM provider (default: ${DEFAULT_PROVIDER}): `);
+  const reasoning = await rl.question('Reasoning effort for OpenAI models (low/medium/high, default: low): ');
   rl.close();
 
   const config: ServeConfig = {
     slackUsername: username.trim(),
-    provider: provider.trim() || 'openai:gpt-5',
+    provider: provider.trim() || DEFAULT_PROVIDER,
     reasoning: reasoning.trim() || 'low',
   };
 
@@ -469,7 +469,7 @@ Usage:
 
 Options:
   --setup              One-time configuration
-  --provider <str>     LLM provider (default: from config or openai:gpt-5)
+  --provider <str>     LLM provider (default: from config or ${DEFAULT_PROVIDER})
   --interval <ms>      Poll interval in ms (default: 5000)
   --verbose, -v        Show detailed output
   --help, -h           Show this help

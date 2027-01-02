@@ -8530,7 +8530,7 @@ pf_help() {
   echo ""
   echo -e "${BOLD}Options:${NC}"
   echo "  --output, -o <dir>           Output directory (default: current dir)"
-  echo "  --provider <provider>        LLM provider (default: openai:gpt-5)"
+  echo "  --provider <provider>        LLM provider (default: openai:gpt-6.2-sol)"
   echo "  --verbose, -v                Show detailed output"
   echo ""
   echo -e "${BOLD}Supported formats:${NC}"
