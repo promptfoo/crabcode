@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## [0.14.3](https://github.com/promptfoo/crabcode/compare/v0.14.2...v0.14.3) (2027-01-02)
+
+### Bug Fixes
+
+- **deps:** update Floating UI to position Draw menus at browser zoom ([#201](https://github.com/promptfoo/crabcode/issues/201)) ([7d156c4](https://github.com/promptfoo/crabcode/commit/7d156c42cc14d00ea1e6ff477cf89f5ee7d15f96))
+
 ## [0.14.2](https://github.com/promptfoo/crabcode/compare/v0.14.1...v0.14.2) (2027-01-02)
 
 ### Bug Fixes
