@@ -178,16 +178,15 @@ export const toolDefinitions: ToolDefinition[] = [
 ];
 
 /**
- * Convert to OpenAI tool format
+ * Convert to OpenAI Responses API tool format
  */
 export function toOpenAITools() {
   return toolDefinitions.map((tool) => ({
     type: 'function' as const,
-    function: {
-      name: tool.name,
-      description: tool.description,
-      parameters: tool.parameters,
-    },
+    name: tool.name,
+    description: tool.description,
+    parameters: tool.parameters,
+    strict: false,
   }));
 }
 

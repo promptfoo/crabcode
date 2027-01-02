@@ -9,7 +9,6 @@ import { probe } from '../tools/probe.js';
 import { probeWs } from '../tools/probe-ws.js';
 import { generateConfig, writeProviderFile } from '../generator/config.js';
 import { getDiscoveryPrompt } from './system-prompt.js';
-import { toOpenAITools, toAnthropicTools } from './tools.js';
 import type { LLMProvider, Message, ToolCall, ChatResponse } from './providers.js';
 import type { DiscoveryResult } from '../types.js';
 import * as fs from 'node:fs';
@@ -62,9 +61,8 @@ export async function runDiscoveryAgent(options: AgentOptions): Promise<Discover
   let done = false;
   let summary = '';
 
-  // Build initial messages
+  const system = getDiscoveryPrompt();
   const messages: Message[] = [
-    { role: 'system', content: getDiscoveryPrompt() },
     {
       role: 'user',
       content: `Analyze this target and generate a working promptfoo configuration:
@@ -83,9 +81,6 @@ Steps:
     },
   ];
 
-  // Detect provider type for tool format
-  const tools = isAnthropicProvider(provider) ? toAnthropicTools() : toOpenAITools();
-
   for (let turn = 1; turn <= maxTurns && !done; turn++) {
     if (verbose) {
       console.log(`\n--- Turn ${turn} ---`);
@@ -94,7 +89,7 @@ Steps:
     // 1. Call LLM
     let response: ChatResponse;
     try {
-      response = await provider.chat({ messages, tools });
+      response = await provider.chat({ system, messages });
     } catch (error) {
       state.logs.push(`Turn ${turn}: LLM error - ${(error as Error).message}`);
       return {
@@ -104,20 +99,29 @@ Steps:
       };
     }
 
-    // 2. Handle text response (no tool calls)
-    if (response.content && !response.toolCalls.length) {
+    // 2. A truncated response is discarded: a partial tool call must not run
+    if (response.truncated) {
+      state.logs.push(`Turn ${turn}: response hit the output limit, retrying`);
+      messages.push({
+        role: 'user',
+        content: 'Your last response was cut off by the output limit and discarded. Continue with a shorter response.',
+      });
+      continue;
+    }
+
+    if (response.output.length) {
+      messages.push({ role: 'assistant', output: response.output });
+    }
+
+    if (!response.toolCalls.length) {
       if (verbose) {
         console.log('Agent:', response.content);
       }
       state.logs.push(`Turn ${turn}: ${response.content.slice(0, 100)}...`);
-      messages.push({ role: 'assistant', content: response.content });
-
-      if (response.finishReason === 'stop') {
-        messages.push({
-          role: 'user',
-          content: 'Continue with the discovery process or call done() if finished.',
-        });
-      }
+      messages.push({
+        role: 'user',
+        content: 'Continue with the discovery process or call done() if finished.',
+      });
       continue;
     }
 
@@ -147,14 +151,7 @@ Steps:
       }
     }
 
-    // 4. Add assistant message with tool calls
-    messages.push({
-      role: 'assistant',
-      content: response.content || '',
-      toolCalls: response.toolCalls,
-    });
-
-    // 5. Add tool results — include error in content so LLM can reason about failures
+    // 4. Add tool results — include error in content so LLM can reason about failures
     for (const result of toolResults) {
       const content = result.error
         ? JSON.stringify({ error: result.error, result: result.result })
@@ -166,7 +163,7 @@ Steps:
       });
     }
 
-    // 6. Callback
+    // 5. Callback
     if (onTurn) {
       onTurn({ turn, toolCalls: response.toolCalls, toolResults });
     }
@@ -421,11 +418,4 @@ async function executeTool(
       error: (error as Error).message,
     };
   }
-}
-
-/**
- * Check if provider is Anthropic (duck typing)
- */
-function isAnthropicProvider(provider: LLMProvider): boolean {
-  return provider.constructor.name === 'AnthropicProvider';
 }
