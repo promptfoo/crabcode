@@ -71,7 +71,6 @@ teardown() {
   assert_failure
   assert_output --partial 'already exists'
   [ -f "$staging_dir/recipe.md" ]
-  [ -L "$output_file" ]
   [ "$(readlink "$output_file")" = "$missing_target" ]
   [ ! -e "$missing_target" ]
 }
