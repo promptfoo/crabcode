@@ -14,7 +14,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { parseArtifact, detectFormat } from './parsers/index.js';
 import { runDiscoveryAgent } from './agent/loop.js';
-import { createProvider } from './agent/providers.js';
+import { createProvider, DEFAULT_PROVIDER } from './agent/providers.js';
 import { runServe } from './serve.js';
 
 const args = process.argv.slice(2);
@@ -30,7 +30,7 @@ async function main() {
     // Parse arguments
     const filePath = getArg('--file') || getArg('-f');
     const urlArg = getArg('--url');
-    const providerStr = getArg('--provider') || process.env.DISCOVERY_PROVIDER || 'openai:gpt-5';
+    const providerStr = getArg('--provider') || process.env.DISCOVERY_PROVIDER || DEFAULT_PROVIDER;
     const outputDir = getArg('--output') || getArg('-o') || '.';
     const verbose = args.includes('--verbose') || args.includes('-v');
     const maxTurns = parseInt(getArg('--max-turns') || '30', 10);
@@ -140,9 +140,9 @@ Options:
   --file, -f <path>      Read target specification from file
   --url <url>            Probe a URL directly
   --output, -o <dir>     Output directory (default: current dir)
-  --provider <provider>  LLM provider (default: openai:gpt-5)
+  --provider <provider>  LLM provider (default: ${DEFAULT_PROVIDER})
   --max-turns <n>        Max agent turns (default: 30)
-  --reasoning <effort>   Reasoning effort for GPT-5/o-series (low, medium, high)
+  --reasoning <effort>   Reasoning effort for OpenAI reasoning models (low, medium, high)
   --verbose, -v          Show detailed output
 
 Supported input formats:
@@ -155,7 +155,7 @@ Supported input formats:
 Environment variables:
   OPENAI_API_KEY         OpenAI API key
   ANTHROPIC_API_KEY      Anthropic API key
-  DISCOVERY_PROVIDER     Default provider (e.g., anthropic:claude-sonnet-5-5)
+  DISCOVERY_PROVIDER     Default provider (e.g., anthropic:claude-sonnet-5-6)
 
 Examples:
   # From curl command
@@ -165,7 +165,7 @@ Examples:
   crab pf --file betty-api.txt --output ./betty-config
 
   # Using Anthropic
-  crab pf --file target.txt --provider anthropic:claude-sonnet-5-5
+  crab pf --file target.txt --provider anthropic:claude-sonnet-5-6
 
 Subcommands:
   serve                  Run Slack polling daemon

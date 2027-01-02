@@ -180,7 +180,7 @@ crab pf uninstall                            # Remove the plugin
 
 **Requirements:** Node.js, `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`
 
-The agent probes the target, figures out the protocol (HTTP, WebSocket, polling, etc.), generates the config, and verifies it works. Defaults to GPT-5 with `reasoning: low`.
+The agent probes the target, figures out the protocol (HTTP, WebSocket, polling, etc.), generates the config, and verifies it works. Defaults to GPT-6.2 Sol with `reasoning: low`.
 
 #### Slack Integration (`crab pf serve`)
 
