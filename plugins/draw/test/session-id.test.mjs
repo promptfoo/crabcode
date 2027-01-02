@@ -3,9 +3,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { nanoid } from 'nanoid';
 import {
   createSession,
+  createSessionSuffix,
   deleteSession,
   listSessions,
   loadDrawing,
@@ -14,11 +14,9 @@ import {
   saveDrawing,
 } from '../dist/storage/sessions.js';
 
-test('six-character session suffixes remain URL-safe across random pool refills', () => {
-  // Draw uses the secure Node export with a fixed positive size. Request enough
-  // suffixes to exercise refills of Nano ID's random byte pool.
+test('six-character session suffixes remain URL-safe', () => {
   for (let i = 0; i < 300; i++) {
-    const suffix = nanoid(6);
+    const suffix = createSessionSuffix();
     assert.match(suffix, /^[A-Za-z0-9_-]{6}$/);
     const sessionId = `draw-${suffix}`;
     const url = new URL(`http://localhost/?room=${sessionId}`);
@@ -36,7 +34,7 @@ test('generated session IDs round-trip through Draw storage and lookup', (t) => 
     rmSync(configDir, { recursive: true, force: true });
   });
 
-  const id = `quarterly-plan-${nanoid(6)}`;
+  const id = `quarterly-plan-${createSessionSuffix()}`;
   const session = createSession(configDir, { id, title: 'Quarterly plan', creator: 'test-fixture' });
   assert.equal(session.id, id);
   assert.deepEqual(loadSession(configDir, id), session);
